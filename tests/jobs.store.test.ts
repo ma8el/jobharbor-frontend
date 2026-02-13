@@ -22,13 +22,25 @@ describe('useJobsStore', () => {
   });
 
   it('loads list data and applies query', async () => {
-    vi.spyOn(api, 'getJobs').mockResolvedValue([sampleJob]);
+    vi.spyOn(api, 'getJobs').mockResolvedValue({
+      items: [sampleJob],
+      total: 47,
+      limit: 20,
+      offset: 0,
+      page: 1,
+      pages: 3,
+      has_next: true,
+      has_prev: false,
+    });
 
     const store = useJobsStore();
     await store.loadJobs({ q: 'frontend' });
 
     expect(store.jobs).toHaveLength(1);
     expect(store.query.q).toBe('frontend');
+    expect(store.totalItems).toBe(47);
+    expect(store.totalPages).toBe(3);
+    expect(store.currentPage).toBe(1);
     expect(store.listError).toBeNull();
   });
 
@@ -50,5 +62,42 @@ describe('useJobsStore', () => {
 
     expect(store.selectedJob?.id).toBe(sampleJob.id);
     expect(store.detailError).toBeNull();
+  });
+
+  it('moves to next page using limit/offset', async () => {
+    const getJobsMock = vi.spyOn(api, 'getJobs');
+    getJobsMock
+      .mockResolvedValueOnce({
+        items: [sampleJob],
+        total: 47,
+        limit: 20,
+        offset: 0,
+        page: 1,
+        pages: 3,
+        has_next: true,
+        has_prev: false,
+      })
+      .mockResolvedValueOnce({
+        items: [sampleJob],
+        total: 47,
+        limit: 20,
+        offset: 20,
+        page: 2,
+        pages: 3,
+        has_next: true,
+        has_prev: true,
+      });
+
+    const store = useJobsStore();
+    await store.loadJobs();
+    await store.goNextPage();
+
+    expect(getJobsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        limit: 20,
+        offset: 20,
+      }),
+    );
+    expect(store.currentPage).toBe(2);
   });
 });

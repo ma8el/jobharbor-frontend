@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { API_BASE_URL } from '@/config';
-import type { JobPosting, JobQueryParams } from '@/types/job';
+import type { JobPosting, JobQueryParams, PaginatedJobsResponse } from '@/types/job';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -41,16 +41,16 @@ function toApiError(error: unknown): ApiClientError {
   return new ApiClientError('Unexpected API error.');
 }
 
-export async function getJobs(params: JobQueryParams = {}): Promise<JobPosting[]> {
+export async function getJobs(params: JobQueryParams = {}): Promise<PaginatedJobsResponse> {
   try {
-    const response = await apiClient.get<JobPosting[]>('/jobs', {
+    const response = await apiClient.get<PaginatedJobsResponse>('/jobs', {
       params: {
         q: params.q || undefined,
         location: params.location || undefined,
         source: params.source || undefined,
         tag: params.tag || undefined,
-        page: params.page,
         limit: params.limit,
+        offset: params.offset,
       },
     });
     return response.data;

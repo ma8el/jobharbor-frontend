@@ -1,20 +1,32 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { getJobById, getJobs } from '@/api/jobharbor';
-import type { JobPosting, JobQueryParams } from '@/types/job';
+import type { JobPosting, JobQueryParams, PaginatedJobsResponse } from '@/types/job';
 
 const defaultQuery: JobQueryParams = {
   q: '',
   location: '',
   source: '',
   tag: '',
-  page: 1,
   limit: 20,
+  offset: 0,
+};
+
+const defaultPagination: PaginatedJobsResponse = {
+  items: [],
+  total: 0,
+  limit: 20,
+  offset: 0,
+  page: 1,
+  pages: 1,
+  has_next: false,
+  has_prev: false,
 };
 
 export const useJobsStore = defineStore('jobs', () => {
   const jobs = ref<JobPosting[]>([]);
   const selectedJob = ref<JobPosting | null>(null);
+  const pagination = ref<PaginatedJobsResponse>({ ...defaultPagination });
 
   const isListLoading = ref(false);
   const isDetailLoading = ref(false);
@@ -25,6 +37,11 @@ export const useJobsStore = defineStore('jobs', () => {
   const query = ref<JobQueryParams>({ ...defaultQuery });
 
   const hasJobs = computed(() => jobs.value.length > 0);
+  const currentPage = computed(() => pagination.value.page);
+  const totalPages = computed(() => pagination.value.pages);
+  const totalItems = computed(() => pagination.value.total);
+  const hasNextPage = computed(() => pagination.value.has_next);
+  const hasPrevPage = computed(() => pagination.value.has_prev);
 
   async function loadJobs(overrides: Partial<JobQueryParams> = {}): Promise<void> {
     isListLoading.value = true;
@@ -36,13 +53,38 @@ export const useJobsStore = defineStore('jobs', () => {
     };
 
     try {
-      jobs.value = await getJobs(query.value);
+      const response = await getJobs(query.value);
+      jobs.value = response.items;
+      pagination.value = response;
     } catch (error) {
       listError.value = error instanceof Error ? error.message : 'Failed to load jobs.';
       jobs.value = [];
+      pagination.value = { ...defaultPagination };
     } finally {
       isListLoading.value = false;
     }
+  }
+
+  async function goToPage(page: number): Promise<void> {
+    const limit = query.value.limit || defaultQuery.limit || 20;
+    const nextPage = Math.max(1, page);
+    const offset = (nextPage - 1) * limit;
+
+    await loadJobs({ offset, limit });
+  }
+
+  async function goNextPage(): Promise<void> {
+    if (!hasNextPage.value) {
+      return;
+    }
+    await goToPage(currentPage.value + 1);
+  }
+
+  async function goPrevPage(): Promise<void> {
+    if (!hasPrevPage.value) {
+      return;
+    }
+    await goToPage(currentPage.value - 1);
   }
 
   async function loadJobById(id: string): Promise<void> {
@@ -64,10 +106,12 @@ export const useJobsStore = defineStore('jobs', () => {
     listError.value = null;
     isListLoading.value = false;
     query.value = { ...defaultQuery };
+    pagination.value = { ...defaultPagination };
   }
 
   return {
     jobs,
+    pagination,
     selectedJob,
     isListLoading,
     isDetailLoading,
@@ -75,7 +119,15 @@ export const useJobsStore = defineStore('jobs', () => {
     detailError,
     query,
     hasJobs,
+    currentPage,
+    totalPages,
+    totalItems,
+    hasNextPage,
+    hasPrevPage,
     loadJobs,
+    goToPage,
+    goNextPage,
+    goPrevPage,
     loadJobById,
     resetListState,
   };

@@ -105,6 +105,24 @@ input {
   gap: 0.75rem;
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pagination .button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pagination-meta {
+  margin: 0;
+  color: #57627a;
+  font-weight: 600;
+}
+
 .job-card,
 .detail-card {
   background: #ffffff;
@@ -206,5 +224,14 @@ input {
 @media (max-width: 640px) {
   .page-header {
     flex-direction: column;
+  }
+
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pagination-meta {
+    text-align: center;
   }
 }

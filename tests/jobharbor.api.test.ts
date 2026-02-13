@@ -37,10 +37,32 @@ describe('jobharbor api client', () => {
   });
 
   it('returns jobs list', async () => {
-    getMock.mockResolvedValueOnce({ data: [{ id: '1' }] });
-    const data = await getJobs({ q: 'test' });
+    getMock.mockResolvedValueOnce({
+      data: {
+        items: [{ id: '1' }],
+        total: 1,
+        limit: 20,
+        offset: 0,
+        page: 1,
+        pages: 1,
+        has_next: false,
+        has_prev: false,
+      },
+    });
+    const data = await getJobs({ q: 'test', limit: 20, offset: 0 });
 
-    expect(Array.isArray(data)).toBe(true);
+    expect(data.items).toHaveLength(1);
+    expect(data.total).toBe(1);
+    expect(getMock).toHaveBeenCalledWith('/jobs', {
+      params: {
+        q: 'test',
+        location: undefined,
+        source: undefined,
+        tag: undefined,
+        limit: 20,
+        offset: 0,
+      },
+    });
   });
 
   it('returns job detail', async () => {

@@ -15,6 +15,17 @@ export interface JobQueryParams {
   location?: string;
   source?: string;
   tag?: string;
-  page?: number;
   limit?: number;
+  offset?: number;
+}
+
+export interface PaginatedJobsResponse {
+  items: JobPosting[];
+  total: number;
+  limit: number;
+  offset: number;
+  page: number;
+  pages: number;
+  has_next: boolean;
+  has_prev: boolean;
 }

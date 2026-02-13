@@ -53,6 +53,28 @@
         </RouterLink>
       </li>
     </ul>
+
+    <div v-if="store.totalPages > 1" class="pagination">
+      <button
+        type="button"
+        class="button secondary"
+        :disabled="!store.hasPrevPage || store.isListLoading"
+        @click="onPrevPage"
+      >
+        Previous
+      </button>
+      <p class="pagination-meta">
+        Page {{ store.currentPage }} of {{ store.totalPages }} · {{ store.totalItems }} total
+      </p>
+      <button
+        type="button"
+        class="button secondary"
+        :disabled="!store.hasNextPage || store.isListLoading"
+        @click="onNextPage"
+      >
+        Next
+      </button>
+    </div>
   </section>
 </template>
 
@@ -73,12 +95,20 @@ async function onSearch() {
     location: location.value,
     source: source.value,
     tag: tag.value,
-    page: 1,
+    offset: 0,
   });
 }
 
 async function onRetry() {
   await store.loadJobs();
+}
+
+async function onNextPage() {
+  await store.goNextPage();
+}
+
+async function onPrevPage() {
+  await store.goPrevPage();
 }
 
 onMounted(async () => {

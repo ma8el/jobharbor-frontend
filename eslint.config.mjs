@@ -14,6 +14,9 @@ export default [
     files: ['**/*.ts'],
     languageOptions: {
       parser: tsParser,
+      globals: {
+        process: 'readonly',
+      },
     },
     plugins: {
       '@typescript-eslint': tseslint,

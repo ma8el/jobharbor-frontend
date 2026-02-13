@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getJobById, getJobs } from '@/api/jobharbor';
+
+const { getMock } = vi.hoisted(() => ({
+  getMock: vi.fn(),
+}));
+
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<typeof import('axios')>('axios');
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      create: vi.fn(() => ({ get: getMock })),
+      isAxiosError: (error: unknown) =>
+        Boolean(
+          error &&
+          typeof error === 'object' &&
+          'isAxiosError' in error &&
+          (error as { isAxiosError?: boolean }).isAxiosError,
+        ),
+    },
+    create: vi.fn(() => ({ get: getMock })),
+    isAxiosError: (error: unknown) =>
+      Boolean(
+        error &&
+        typeof error === 'object' &&
+        'isAxiosError' in error &&
+        (error as { isAxiosError?: boolean }).isAxiosError,
+      ),
+  };
+});
+
+describe('jobharbor api client', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns jobs list', async () => {
+    getMock.mockResolvedValueOnce({ data: [{ id: '1' }] });
+    const data = await getJobs({ q: 'test' });
+
+    expect(Array.isArray(data)).toBe(true);
+  });
+
+  it('returns job detail', async () => {
+    getMock.mockResolvedValueOnce({ data: { id: '1' } });
+    const data = await getJobById('1');
+
+    expect(data.id).toBe('1');
+  });
+
+  it('maps axios errors', async () => {
+    const err = {
+      isAxiosError: true,
+      response: {
+        status: 404,
+        data: { detail: 'Not found' },
+      },
+    };
+
+    getMock.mockRejectedValue(err);
+    await expect(getJobById('missing')).rejects.toMatchObject({
+      message: 'Not found',
+    });
+  });
+});

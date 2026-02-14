@@ -27,6 +27,7 @@ export const useJobsStore = defineStore('jobs', () => {
   const jobs = ref<JobPosting[]>([]);
   const selectedJob = ref<JobPosting | null>(null);
   const pagination = ref<PaginatedJobsResponse>({ ...defaultPagination });
+  let activeListRequestId = 0;
 
   const isListLoading = ref(false);
   const isDetailLoading = ref(false);
@@ -44,24 +45,36 @@ export const useJobsStore = defineStore('jobs', () => {
   const hasPrevPage = computed(() => pagination.value.has_prev);
 
   async function loadJobs(overrides: Partial<JobQueryParams> = {}): Promise<void> {
+    const requestId = ++activeListRequestId;
     isListLoading.value = true;
     listError.value = null;
 
-    query.value = {
+    const nextQuery = {
       ...query.value,
       ...overrides,
     };
+    query.value = nextQuery;
 
     try {
-      const response = await getJobs(query.value);
+      const response = await getJobs(nextQuery);
+      if (requestId !== activeListRequestId) {
+        return;
+      }
+
       jobs.value = response.items;
       pagination.value = response;
     } catch (error) {
+      if (requestId !== activeListRequestId) {
+        return;
+      }
+
       listError.value = error instanceof Error ? error.message : 'Failed to load jobs.';
       jobs.value = [];
       pagination.value = { ...defaultPagination };
     } finally {
-      isListLoading.value = false;
+      if (requestId === activeListRequestId) {
+        isListLoading.value = false;
+      }
     }
   }
 

@@ -100,4 +100,54 @@ describe('useJobsStore', () => {
     );
     expect(store.currentPage).toBe(2);
   });
+
+  it('ignores stale list responses that resolve out of order', async () => {
+    const getJobsMock = vi.spyOn(api, 'getJobs');
+
+    let resolveFirst: ((value: Awaited<ReturnType<typeof api.getJobs>>) => void) | undefined;
+    let resolveSecond: ((value: Awaited<ReturnType<typeof api.getJobs>>) => void) | undefined;
+
+    const firstResponse = new Promise<Awaited<ReturnType<typeof api.getJobs>>>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const secondResponse = new Promise<Awaited<ReturnType<typeof api.getJobs>>>((resolve) => {
+      resolveSecond = resolve;
+    });
+
+    getJobsMock.mockReturnValueOnce(firstResponse).mockReturnValueOnce(secondResponse);
+
+    const store = useJobsStore();
+    const firstRequest = store.loadJobs({ q: 'old' });
+    const secondRequest = store.loadJobs({ q: 'new' });
+
+    resolveSecond?.({
+      items: [{ ...sampleJob, id: 'new-id', title: 'Newest' }],
+      total: 1,
+      limit: 20,
+      offset: 0,
+      page: 1,
+      pages: 1,
+      has_next: false,
+      has_prev: false,
+    });
+    await secondRequest;
+
+    resolveFirst?.({
+      items: [{ ...sampleJob, id: 'old-id', title: 'Older' }],
+      total: 1,
+      limit: 20,
+      offset: 0,
+      page: 1,
+      pages: 1,
+      has_next: false,
+      has_prev: false,
+    });
+    await firstRequest;
+
+    expect(store.jobs[0]?.id).toBe('new-id');
+    expect(store.jobs[0]?.title).toBe('Newest');
+    expect(store.query.q).toBe('new');
+    expect(store.listError).toBeNull();
+    expect(store.isListLoading).toBe(false);
+  });
 });

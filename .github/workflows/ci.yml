@@ -66,6 +66,8 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build app
+        env:
+          VITE_API_BASE_URL: https://example.invalid
         run: npm run build
 
       - name: Run E2E tests
@@ -102,6 +104,20 @@ jobs:
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
 
+      - name: Resolve API base URL build arg
+        id: api_base_url
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          if [ -n "$API_BASE_URL" ]; then
+            echo "value=$API_BASE_URL" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "value=https://example.invalid" >> "$GITHUB_OUTPUT"
+          else
+            echo "Repository variable VITE_API_BASE_URL must be configured for push builds." >&2
+            exit 1
+          fi
+
       - name: Login to GHCR
         if: github.event_name == 'push'
         uses: docker/login-action@v3
@@ -119,4 +135,4 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VITE_API_BASE_URL=http://localhost:8000
+            VITE_API_BASE_URL=${{ steps.api_base_url.outputs.value }}

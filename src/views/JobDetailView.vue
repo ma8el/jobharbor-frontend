@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useJobsStore } from '@/stores/jobs';
 
@@ -81,9 +81,13 @@ async function onRetry() {
   }
 }
 
-onMounted(async () => {
-  if (jobId.value) {
-    await store.loadJobById(jobId.value);
-  }
-});
+watch(
+  jobId,
+  async (nextJobId) => {
+    if (nextJobId) {
+      await store.loadJobById(nextJobId);
+    }
+  },
+  { immediate: true },
+);
 </script>

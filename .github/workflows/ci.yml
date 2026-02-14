@@ -131,6 +131,7 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
+          pull: true
           push: false
           load: true
           platforms: linux/amd64
@@ -139,6 +140,8 @@ jobs:
             VITE_API_BASE_URL=${{ steps.api_base_url.outputs.value }}
           cache-from: type=gha,scope=jobharbor-frontend
           cache-to: type=gha,mode=max,scope=jobharbor-frontend,ignore-error=true
+          no-cache-filters: |
+            runtime
 
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@0.28.0
@@ -163,6 +166,7 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
+          pull: true
           push: ${{ github.event_name == 'push' }}
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
@@ -171,3 +175,5 @@ jobs:
             VITE_API_BASE_URL=${{ steps.api_base_url.outputs.value }}
           cache-from: type=gha,scope=jobharbor-frontend
           cache-to: type=gha,mode=max,scope=jobharbor-frontend,ignore-error=true
+          no-cache-filters: |
+            runtime

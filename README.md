@@ -50,28 +50,3 @@ docker compose up --build
 App runs at `http://localhost:8080`.
 
 Runtime approach: build-time injection for `VITE_API_BASE_URL` via Docker build arg and compose variable. Changing API URL requires rebuild.
-
-## Routes
-
-- `/jobs`: list with search + filters (`q`, `location`, `source`, `tag`)
-- `/jobs/:id`: detail page
-
-## CI
-
-Workflow: `.github/workflows/ci.yml`
-
-Runs on pull requests and pushes to `main`:
-
-1. `npm ci`
-2. `npm run lint`
-3. `npm run format:check`
-4. `npm run typecheck`
-5. `npm run test`
-6. `docker build`
-
-## Evidence Artifacts
-
-Add screenshots in `docs/evidence/`:
-
-- CI green run
-- `docker compose up` output and running app

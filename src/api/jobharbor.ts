@@ -61,7 +61,7 @@ export async function getJobs(params: JobQueryParams = {}): Promise<PaginatedJob
 
 export async function getJobById(id: string): Promise<JobPosting> {
   try {
-    const response = await apiClient.get<JobPosting>(`/jobs/${id}`);
+    const response = await apiClient.get<JobPosting>(`/jobs/${encodeURIComponent(id)}`);
     return response.data;
   } catch (error) {
     throw toApiError(error);

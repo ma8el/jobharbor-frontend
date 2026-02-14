@@ -72,6 +72,13 @@ describe('jobharbor api client', () => {
     expect(data.id).toBe('1');
   });
 
+  it('encodes job id in detail request path', async () => {
+    getMock.mockResolvedValueOnce({ data: { id: 'abc/123?x=y' } });
+    await getJobById('abc/123?x=y');
+
+    expect(getMock).toHaveBeenCalledWith('/jobs/abc%2F123%3Fx%3Dy');
+  });
+
   it('maps axios errors', async () => {
     const err = {
       isAxiosError: true,

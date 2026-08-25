@@ -19,7 +19,7 @@ body {
 }
 
 .app-header {
-  background: #13253f;
+  background: #a4161a;
   color: #ffffff;
 }
 
@@ -41,7 +41,7 @@ body {
 }
 
 .nav-link {
-  color: #d7e7ff;
+  color: #ffd9da;
   text-decoration: none;
   font-weight: 600;
 }
